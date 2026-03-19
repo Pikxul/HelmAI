@@ -1,0 +1,148 @@
+version: "3.8"
+
+services:
+  # ─── Infrastructure ──────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: helmai-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  # ─── Control Plane Services ──────────────────────────────────
+  gateway:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.service
+      args:
+        SERVICE_NAME: gateway
+        SERVICE_PORT: "8000"
+    container_name: helmai-gateway
+    ports:
+      - "8000:8000"
+    environment:
+      - HELMAI_ENVIRONMENT=development
+      - HELMAI_LOG_LEVEL=INFO
+      - HELMAI_AI_REGISTRY_URL=http://ai-registry:8001
+      - HELMAI_POLICY_SERVICE_URL=http://policy-service:8002
+      - HELMAI_ENFORCEMENT_ENGINE_URL=http://enforcement-engine:8003
+      - HELMAI_RISK_ENGINE_URL=http://risk-engine:8004
+      - HELMAI_INCIDENT_SERVICE_URL=http://incident-service:8005
+      - HELMAI_ALERT_ORCHESTRATION_URL=http://alert-orchestration:8006
+      - HELMAI_REDIS_URL=redis://redis:6379/0
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  ai-registry:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.service
+      args:
+        SERVICE_NAME: ai-registry
+        SERVICE_PORT: "8001"
+    container_name: helmai-ai-registry
+    ports:
+      - "8001:8001"
+    environment:
+      - HELMAI_ENVIRONMENT=development
+      - HELMAI_REDIS_URL=redis://redis:6379/0
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  policy-service:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.service
+      args:
+        SERVICE_NAME: policy-service
+        SERVICE_PORT: "8002"
+    container_name: helmai-policy-service
+    ports:
+      - "8002:8002"
+    environment:
+      - HELMAI_ENVIRONMENT=development
+      - HELMAI_REDIS_URL=redis://redis:6379/0
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  # ─── Data Plane ──────────────────────────────────────────────
+  enforcement-engine:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.service
+      args:
+        SERVICE_NAME: enforcement-engine
+        SERVICE_PORT: "8003"
+    container_name: helmai-enforcement-engine
+    ports:
+      - "8003:8003"
+    environment:
+      - HELMAI_ENVIRONMENT=development
+      - HELMAI_REDIS_URL=redis://redis:6379/0
+      - HELMAI_POLICY_SERVICE_URL=http://policy-service:8002
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  risk-engine:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.service
+      args:
+        SERVICE_NAME: risk-engine
+        SERVICE_PORT: "8004"
+    container_name: helmai-risk-engine
+    ports:
+      - "8004:8004"
+    environment:
+      - HELMAI_ENVIRONMENT=development
+      - HELMAI_REDIS_URL=redis://redis:6379/0
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  incident-service:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.service
+      args:
+        SERVICE_NAME: incident-service
+        SERVICE_PORT: "8005"
+    container_name: helmai-incident-service
+    ports:
+      - "8005:8005"
+    environment:
+      - HELMAI_ENVIRONMENT=development
+      - HELMAI_REDIS_URL=redis://redis:6379/0
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  alert-orchestration:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.service
+      args:
+        SERVICE_NAME: alert-orchestration
+        SERVICE_PORT: "8006"
+    container_name: helmai-alert-orchestration
+    ports:
+      - "8006:8006"
+    environment:
+      - HELMAI_ENVIRONMENT=development
+      - HELMAI_REDIS_URL=redis://redis:6379/0
+    depends_on:
+      redis:
+        condition: service_healthy
+
+volumes:
+  redis-data:

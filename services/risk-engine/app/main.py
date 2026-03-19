@@ -1,0 +1,33 @@
+"""HelmAI Risk Engine — Dynamic Risk Scoring, Trend Detection."""
+
+from __future__ import annotations
+
+from contextlib import asynccontextmanager
+from typing import AsyncGenerator
+
+from fastapi import FastAPI
+from shared.config import get_settings
+from shared.middleware.error_handler import register_error_handlers
+from shared.middleware.observability import ObservabilityMiddleware
+from shared.utils.logger import setup_logging
+
+from app.routes import risk
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
+    settings = get_settings()
+    setup_logging(log_level=settings.LOG_LEVEL, json_output=settings.ENVIRONMENT != "development")
+    yield
+
+
+app = FastAPI(
+    title="HelmAI Risk Engine",
+    description="Dynamic Risk Scoring and Enterprise Risk Posture",
+    version="0.1.0",
+    lifespan=lifespan,
+)
+
+app.add_middleware(ObservabilityMiddleware)
+register_error_handlers(app)
+app.include_router(risk.router, tags=["Risk"])

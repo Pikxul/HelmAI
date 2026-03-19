@@ -1,0 +1,99 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "helmai"
+version = "0.1.0"
+description = "Enterprise AI Governance and Runtime Control Platform"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "LicenseRef-Proprietary"
+
+dependencies = [
+    "fastapi>=0.109.0",
+    "uvicorn[standard]>=0.27.0",
+    "gunicorn>=21.2.0",
+    "pydantic>=2.5.0",
+    "pydantic-settings>=2.1.0",
+    "python-jose[cryptography]>=3.3.0",
+    "passlib[bcrypt]>=1.7.4",
+    "httpx>=0.26.0",
+    "redis>=5.0.0",
+    "google-cloud-firestore>=2.14.0",
+    "google-cloud-bigquery>=3.14.0",
+    "google-cloud-pubsub>=2.19.0",
+    "google-cloud-aiplatform>=1.38.0",
+    "structlog>=24.1.0",
+    "opentelemetry-api>=1.22.0",
+    "opentelemetry-sdk>=1.22.0",
+    "opentelemetry-instrumentation-fastapi>=0.43b0",
+    "python-multipart>=0.0.6",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4.0",
+    "pytest-asyncio>=0.23.0",
+    "pytest-cov>=4.1.0",
+    "pytest-env>=1.1.0",
+    "factory-boy>=3.3.0",
+    "httpx>=0.26.0",
+    "ruff>=0.2.0",
+    "black>=24.1.0",
+    "mypy>=1.8.0",
+    "bandit>=1.7.0",
+    "pre-commit>=3.6.0",
+]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+select = ["E", "F", "W", "I", "N", "UP", "S", "B", "A", "C4", "T20", "SIM", "ARG"]
+ignore = ["S101"]
+
+[tool.ruff.isort]
+known-first-party = ["shared"]
+
+[tool.black]
+line-length = 100
+target-version = ["py311"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+
+[tool.setuptools.packages.find]
+include = ["shared*"]
+exclude = ["services*", "dashboard*", "infrastructure*", "tests*"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+addopts = "-v --tb=short --strict-markers"
+markers = [
+    "unit: Unit tests (fast, no external deps)",
+    "integration: Integration tests (may need services)",
+    "security: Security and data safety tests",
+]
+
+[tool.pytest.ini_options.env]
+HELMAI_ENVIRONMENT = "testing"
+HELMAI_JWT_SECRET_KEY = "test-secret-key-not-for-production-use-only-testing-1234567890"
+HELMAI_JWT_ALGORITHM = "HS256"
+HELMAI_LOG_LEVEL = "WARNING"
+HELMAI_GCP_PROJECT_ID = "helmai-test"
+HELMAI_REDIS_URL = "redis://localhost:6379/1"
+HELMAI_AI_REGISTRY_URL = "http://localhost:8001"
+HELMAI_POLICY_SERVICE_URL = "http://localhost:8002"
+HELMAI_ENFORCEMENT_ENGINE_URL = "http://localhost:8003"
+HELMAI_RISK_ENGINE_URL = "http://localhost:8004"
+HELMAI_INCIDENT_SERVICE_URL = "http://localhost:8005"
+HELMAI_ALERT_ORCHESTRATION_URL = "http://localhost:8006"
+
+[tool.bandit]
+exclude_dirs = ["tests"]
+skips = ["B101"]
